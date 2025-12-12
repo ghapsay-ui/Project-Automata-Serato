@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFA-ε Simulator: Interactive Automaton</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0a0e27;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: linear-gradient(45deg, #0a0e27, #1a1f3a, #2a1f3a);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Particle Effect */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(138, 180, 248, 0.5);
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Glassmorphism Header */
+        .header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.8s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 36px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(138, 180, 248, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #8ab4f8;
+            font-size: 16px;
+            font-weight: 300;
+        }
+
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            animation: fadeIn 1s ease 0.3s both;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(138, 180, 248, 0.2);
+        }
+
+        .panel-title {
+            color: #8ab4f8;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(180deg, #8ab4f8, #d291ff);
+            border-radius: 2px;
+        }
+
+        /* Input Section */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #b8c5d6;
+            font-weight: 500;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(138, 180, 248, 0.3);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 18px;
+            font-family: 'Fira Code', monospace;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #8ab4f8;
+            background: rgba(138, 180, 248, 0.1);
+            box-shadow: 0 0 20px rgba(138, 180, 248, 0.3);
+        }
+
+        /* Checkbox */
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            display: none;
+        }
+
+        .custom-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid rgba(138, 180, 248, 0.5);
+            border-radius: 6px;
+            margin-right: 12px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked + .custom-checkbox {
+            background: linear-gradient(135deg, #8ab4f8, #d291ff);
+            border-color: #8ab4f8;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked + .custom-checkbox::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .checkbox-label {
+            color: #b8c5d6;
+            font-weight: 500;
+        }
+
+        /* Button */
+        .test-button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #8ab4f8, #d291ff);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .test-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .test-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(138, 180, 248, 0.4);
+        }
+
+        .test-button:hover::before {
+            left: 100%;
+        }
+
+        .test-button:active {
+            transform: translateY(0);
+        }
+
+        .test-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Status Display */
+        .status {
+            padding: 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.5s ease;
+        }
+
+        .status.neutral {
+            background: rgba(184, 197, 214, 0.1);
+            border: 2px solid rgba(184, 197, 214, 0.3);
+            color: #b8c5d6;
+        }
+
+        .status.accepted {
+            background: rgba(52, 211, 153, 0.2);
+            border: 2px solid #34d399;
+            color: #34d399;
+            animation: acceptPulse 0.6s ease;
+        }
+
+        @keyframes acceptPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 30px rgba(52, 211, 153, 0.6); }
+            100% { transform: scale(1); }
+        }
+
+        .status.rejected {
+            background: rgba(248, 113, 113, 0.2);
+            border: 2px solid #f87171;
+            color: #f87171;
+            animation: rejectShake 0.6s ease;
+        }
+
+        @keyframes rejectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Trace Box */
+        .trace-box {
+            background: rgba(10, 14, 39, 0.6);
+            border: 2px solid rgba(138, 180, 248, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            color: #b8c5d6;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        .trace-box::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .trace-box::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .trace-box::-webkit-scrollbar-thumb {
+            background: rgba(138, 180, 248, 0.5);
+            border-radius: 4px;
+        }
+
+        .trace-box:empty::before {
+            content: '// Trace output will appear here when enabled';
+            color: rgba(184, 197, 214, 0.5);
+            font-style: italic;
+        }
+
+        /* State Diagram Canvas */
+        #state-diagram {
+            width: 100%;
+            height: 500px;
+            border-radius: 12px;
+            background: rgba(10, 14, 39, 0.6);
+            border: 2px solid rgba(138, 180, 248, 0.3);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* Stats Panel */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: rgba(138, 180, 248, 0.1);
+            border: 1px solid rgba(138, 180, 248, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(138, 180, 248, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #8ab4f8;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #b8c5d6;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Error Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(26, 31, 58, 0.95), rgba(42, 31, 58, 0.95));
+            border: 2px solid rgba(248, 113, 113, 0.5);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            animation: slideUp 0.4s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-content h3 {
+            color: #f87171;
+            font-size: 24px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-content p {
+            color: #b8c5d6;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .modal-button {
+            background: linear-gradient(135deg, #f87171, #dc2626);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(248, 113, 113, 0.4);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 28px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            h1 {
+                font-size: 24px;
+            }
+
+            .panel {
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #state-diagram {
+                height: 350px;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(138, 180, 248, 0.3);
+            border-top-color: #8ab4f8;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="animated-bg"></div>
+    
+    <!-- Particle Effect -->
+    <div id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>⚡ NFA-ε AUTOMATON SIMULATOR</h1>
+            <p class="subtitle">Interactive visualization for binary patterns: "101" OR "11"</p>
+        </div>
+
+        <div class="content-grid">
+            <!-- Control Panel -->
+            <div class="panel">
+                <div class="panel-title">🎮 Control Panel</div>
+                
+                <div class="input-group">
+                    <label>Binary Input String</label>
+                    <input type="text" id="input-string" placeholder="Enter 0s and 1s..." autocomplete="off">
+                </div>
+
+                <label class="checkbox-wrapper">
+                    <input type="checkbox" id="show-trace">
+                    <div class="custom-checkbox"></div>
+                    <span class="checkbox-label">Enable Step-by-Step Trace</span>
+                </label>
+
+                <button class="test-button" id="test-btn">
+                    <span id="btn-text">▶ RUN SIMULATION</span>
+                </button>
+
+                <div id="status" class="status neutral">
+                    Awaiting input...
+                </div>
+
+                <!-- Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-tests">0</div>
+                        <div class="stat-label">Total Tests</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="accepted-count">0</div>
+                        <div class="stat-label">Accepted</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="rejected-count">0</div>
+                        <div class="stat-label">Rejected</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trace Output -->
+            <div class="panel">
+                <div class="panel-title">📊 Execution Trace</div>
+                <div id="trace-box" class="trace-box"></div>
+            </div>
+
+            <!-- State Diagram -->
+            <div class="panel full-width">
+                <div class="panel-title">🗺️ State Diagram Visualization</div>
+                <canvas id="state-diagram"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h3>⚠️ Error</h3>
+            <p id="error-message"></p>
+            <button class="modal-button" id="modal-close">Got it!</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== NFA-ε Simulator Class =====
+        class NFAEpsilonSimulator {
+            constructor(states, alphabet, startState, acceptStates) {
+                this.states = new Set(states);
+                this.alphabet = new Set(alphabet);
+                this.startState = startState;
+                this.acceptStates = new Set(acceptStates);
+                this.delta = new Map();
+            }
+
+            loadTransitions(transitions) {
+                for (const [key, dests] of Object.entries(transitions)) {
+                    const [state, symbol] = key.split(',');
+                    
+                    if (!this.states.has(state)) {
+                        throw new Error(`Unknown state in transition: ${state}`);
+                    }
+                    
+                    if (symbol !== 'ε' && !this.alphabet.has(symbol)) {
+                        throw new Error(`Unknown symbol in transition: ${symbol}`);
+                    }
+
+                    const mapKey = `${state},${symbol}`;
+                    if (!this.delta.has(mapKey)) {
+                        this.delta.set(mapKey, new Set());
+                    }
+                    
+                    dests.forEach(dest => this.delta.get(mapKey).add(dest));
+                }
+            }
+
+            epsilonClosure(states) {
+                const stack = Array.from(states);
+                const closure = new Set(states);
+
+                while (stack.length > 0) {
+                    const s = stack.pop();
+                    const key = `${s},ε`;
+                    const epsilonTransitions = this.delta.get(key) || new Set();
+
+                    for (const t of epsilonTransitions) {
+                        if (!closure.has(t)) {
+                            closure.add(t);
+                            stack.push(t);
+                        }
+                    }
+                }
+
+                return closure;
+            }
+
+            move(states, symbol) {
+                if (!this.alphabet.has(symbol)) {
+                    throw new Error(`Symbol '${symbol}' not in alphabet`);
+                }
+
+                const result = new Set();
+                for (const s of states) {
+                    const key = `${s},${symbol}`;
+                    const transitions = this.delta.get(key) || new Set();
+                    transitions.forEach(dest => result.add(dest));
+                }
+
+                return result;
+            }
+
+            checkString(inputString, trace = false) {
+                for (const ch of inputString) {
+                    if (!this.alphabet.has(ch)) {
+                        throw new Error(`Invalid character: '${ch}'. Only 0 and 1 allowed.`);
+                    }
+                }
+
+                let active = this.epsilonClosure(new Set([this.startState]));
+                const traceList = trace ? [new Set(active)] : null;
+
+                for (const ch of inputString) {
+                    const moved = this.move(active, ch);
+                    active = this.epsilonClosure(moved);
+                    
+                    if (trace) {
+                        traceList.push(new Set(active));
+                    }
+                }
+
+                const accepted = Array.from(active).some(st => this.acceptStates.has(st));
+
+                return { accepted, trace: traceList };
+            }
+        }
+
+        // ===== Build NFA =====
+        function buildNFAFor101Or11() {
+            const states = ['q0', 'A0', 'A1', 'A2', 'A3', 'B0', 'B1', 'B2'];
+            const alphabet = ['0', '1'];
+            const startState = 'q0';
+            const acceptStates = ['A3', 'B2'];
+
+            const sim = new NFAEpsilonSimulator(states, alphabet, startState, acceptStates);
+
+            const transitions = {
+                'q0,ε': ['A0', 'B0'],
+                'A0,0': ['A0'],
+                'A0,1': ['A0', 'A1'],
+                'A1,0': ['A2'],
+                'A2,1': ['A3'],
+                'B0,0': ['B0'],
+                'B0,1': ['B0', 'B1'],
+                'B1,1': ['B2']
+            };
+
+            sim.loadTransitions(transitions);
+            return sim;
+        }
+
+        // ===== Initialize =====
+        const simulator = buildNFAFor101Or11();
+        let totalTests = 0, acceptedCount = 0, rejectedCount = 0;
+
+        const inputField = document.getElementById('input-string');
+        const traceCheckbox = document.getElementById('show-trace');
+        const testButton = document.getElementById('test-btn');
+        const btnText = document.getElementById('btn-text');
+        const statusDiv = document.getElementById('status');
+        const traceBox = document.getElementById('trace-box');
+        const modal = document.getElementById('modal');
+        const errorMessage = document.getElementById('error-message');
+        const modalClose = document.getElementById('modal-close');
+
+        // ===== Create Particles =====
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // ===== Draw State Diagram =====
+        function drawStateDiagram() {
+            const canvas = document.getElementById('state-diagram');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+
+            const statePositions = {
+                'q0': { x: canvas.width * 0.1, y: canvas.height * 0.5 },
+                'A0': { x: canvas.width * 0.3, y: canvas.height * 0.3 },
+                'A1': { x: canvas.width * 0.5, y: canvas.height * 0.25 },
+                'A2': { x: canvas.width * 0.7, y: canvas.height * 0.25 },
+                'A3': { x: canvas.width * 0.9, y: canvas.height * 0.25 },
+                'B0': { x: canvas.width * 0.3, y: canvas.height * 0.7 },
+                'B1': { x: canvas.width * 0.6, y: canvas.height * 0.7 },
+                'B2': { x: canvas.width * 0.9, y: canvas.height * 0.7 }
+            };
+
+            // Draw transitions
+            ctx.strokeStyle = 'rgba(138, 180, 248, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.font = '14px Fira Code';
+            ctx.fillStyle = '#8ab4f8';
+
+            const transitions = [
+                { from: 'q0', to: 'A0', label: 'ε' },
+                { from: 'q0', to: 'B0', label: 'ε' },
+                { from: 'A0', to: 'A1', label: '1' },
+                { from: 'A1', to: 'A2', label: '0' },
+                { from: 'A2', to: 'A3', label: '1' },
+                { from: 'B0', to: 'B1', label: '1' },
+                { from: 'B1', to: 'B2', label: '1' }
+            ];
+
+            transitions.forEach(trans => {
+                const from = statePositions[trans.from];
+                const to = statePositions[trans.to];
+                
+                ctx.beginPath();
+                ctx.moveTo(from.x, from.y);
+                ctx.lineTo(to.x, to.y);
+                ctx.stroke();
+
+                // Arrow head
+                const angle = Math.atan2(to.y - from.y, to.x - from.x);
+                ctx.beginPath();
+                ctx.moveTo(to.x - 30 * Math.cos(angle), to.y - 30 * Math.sin(angle));
+                ctx.lineTo(
+                    to.x - 35 * Math.cos(angle) - 8 * Math.sin(angle),
+                    to.y - 35 * Math.sin(angle) + 8 * Math.cos(angle)
+                );
+                ctx.lineTo(
+                    to.x - 35 * Math.cos(angle) + 8 * Math.sin(angle),
+                    to.y - 35 * Math.sin(angle) - 8 * Math.cos(angle)
+                );
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(138, 180, 248, 0.4)';
+                ctx.fill();
+
+                // Label
+                const midX = (from.x + to.x) / 2;
+                const midY = (from.y + to.y) / 2;
+                ctx.fillStyle = '#8ab4f8';
+                ctx.fillText(trans.label, midX, midY - 10);
+            });
+
+            // Draw self-loops
+            const selfLoops = [
+                { state: 'A0', labels: ['0', '1'] },
+                { state: 'B0', labels: ['0', '1'] }
+            ];
+
+            selfLoops.forEach(loop => {
+                const pos = statePositions[loop.state];
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y - 40, 20, 0, Math.PI, true);
+                ctx.stroke();
+                ctx.fillStyle = '#8ab4f8';
+                ctx.fillText(loop.labels.join(','), pos.x - 15, pos.y - 65);
+            });
+
+            // Draw states
+            Object.entries(statePositions).forEach(([state, pos]) => {
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 25, 0, 2 * Math.PI);
+                ctx.fillStyle = state === 'A3' || state === 'B2' ? 
+                    'rgba(52, 211, 153, 0.2)' : 'rgba(138, 180, 248, 0.15)';
+                ctx.fill();
+                ctx.strokeStyle = state === 'A3' || state === 'B2' ? '#34d399' : '#8ab4f8';
+                ctx.lineWidth = state === 'q0' ? 3 : 2;
+                ctx.stroke();
+
+                // Double circle for accept states
+                if (state === 'A3' || state === 'B2') {
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y, 20, 0, 2 * Math.PI);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Poppins';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(state, pos.x, pos.y);
+            });
+        }
+
+        // ===== Show Error Modal =====
+        function showError(message) {
+            errorMessage.textContent = message;
+            modal.classList.add('show');
+        }
+
+        function hideError() {
+            modal.classList.remove('show');
+        }
+
+        // ===== Display Trace =====
+        function displayTrace(trace, inputString) {
+            if (!trace) {
+                traceBox.textContent = '// No trace available';
+                return;
+            }
+
+            let output = `╔═══════════════════════════════════════╗\n`;
+            output += `║  INPUT STRING: "${inputString}"${' '.repeat(Math.max(0, 22 - inputString.length))}║\n`;
+            output += `╚═══════════════════════════════════════╝\n\n`;
+            
+            trace.forEach((stateSet, i) => {
+                const sortedStates = Array.from(stateSet).sort();
+                if (i === 0) {
+                    output += `⚡ ε-CLOSURE (start):\n`;
+                    output += `   └─> [${sortedStates.join(', ')}]\n\n`;
+                } else {
+                    const symbol = inputString[i - 1];
+                    output += `📍 Position ${i} | Symbol: '${symbol}'\n`;
+                    output += `   └─> [${sortedStates.join(', ')}]\n\n`;
+                }
+            });
+
+            traceBox.textContent = output;
+        }
+
+        // ===== Update Stats =====
+        function updateStats() {
+            document.getElementById('total-tests').textContent = totalTests;
+            document.getElementById('accepted-count').textContent = acceptedCount;
+            document.getElementById('rejected-count').textContent = rejectedCount;
+        }
+
+        // ===== Test String =====
+        async function testString() {
+            const inputStr = inputField.value.trim();
+            
+            if (Array.from(inputStr).some(ch => ch !== '0' && ch !== '1')) {
+                showError("Invalid input! Please enter only binary digits (0 and 1).");
+                return;
+            }
+
+            // Button loading state
+            btnText.innerHTML = '⏳ PROCESSING<span class="loading"></span>';
+            testButton.disabled = true;
+
+            // Simulate processing delay for effect
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            try {
+                const showTrace = traceCheckbox.checked;
+                const result = simulator.checkString(inputStr, showTrace);
+
+                totalTests++;
+                if (result.accepted) {
+                    acceptedCount++;
+                    statusDiv.textContent = '✓ STRING ACCEPTED';
+                    statusDiv.className = 'status accepted';
+                } else {
+                    rejectedCount++;
+                    statusDiv.textContent = '✗ STRING REJECTED';
+                    statusDiv.className = 'status rejected';
+                }
+
+                updateStats();
+
+                if (showTrace) {
+                    displayTrace(result.trace, inputStr);
+                } else {
+                    traceBox.textContent = '';
+                }
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                btnText.textContent = '▶ RUN SIMULATION';
+                testButton.disabled = false;
+            }
+        }
+
+        // ===== Event Listeners =====
+        testButton.addEventListener('click', testString);
+        
+        inputField.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                testString();
+            }
+        });
+
+        modalClose.addEventListener('click', hideError);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) hideError();
+        });
+
+        // ===== Initialize =====
+        createParticles();
+        drawStateDiagram();
+        window.addEventListener('resize', drawStateDiagram);
+        inputField.focus();
+
+        // Run unit tests in console
+        console.log('%c🧪 Running Unit Tests...', 'color: #8ab4f8; font-size: 16px; font-weight: bold;');
+        const tests = [
+            ['01101', true],
+            ['01001', false],
+            ['', false],
+            ['11', true],
+            ['101', true],
+            ['0011', true]
+        ];
+
+        let allOk = true;
+        tests.forEach(([str, expected]) => {
+            const result = simulator.checkString(str, false);
+            const ok = result.accepted === expected;
+            console.log(
+                `%cTest "${str}": %c${ok ? '✓ PASS' : '✗ FAIL'}`,
+                'color: #b8c5d6',
+                ok ? 'color: #34d399; font-weight: bold' : 'color: #f87171; font-weight: bold'
+            );
+            allOk = allOk && ok;
+        });
+        console.log(
+            `%c${allOk ? '✓ All tests passed!' : '✗ Some tests failed'}`,
+            allOk ? 'color: #34d399; font-size: 14px; font-weight: bold' : 'color: #f87171; font-size: 14px; font-weight: bold'
+        );
+    </script>
+</body>
+</html>
